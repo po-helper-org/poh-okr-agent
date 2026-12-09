@@ -322,6 +322,19 @@ class Render(Case):
         self.assertIn('data-kr="1.3"', clean)
         self.assertIn('id="commentsBtn"', clean)      # комментарии для ИИ-агента остаются
 
+    def test_demo_and_acceptance_bounds_in_kr_card(self):
+        ini = self.scope["objectives"][0]["initiatives"][0]
+        ini["in_quarter"] = True
+        ini["notes"] = {"demo": ["PO открывает админку", "Меню разделено на две части"],
+                        "in_scope": ["Меню Direct"], "out_scope": ["Перенос данных"]}
+        page = self.render(self.scope, "scope-2026Q4")
+        for want in ("How to Demo", "1. PO открывает админку", "2. Меню разделено на две части",
+                     "В приёмку входит", "Меню Direct", "В приёмку не входит", "Перенос данных"):
+            self.assertIn(want, page)
+        self.assertFalse(any(f"KR {ini['id']}: нет How to Demo" in w for w in self.lint(scope=self.scope).warnings))
+        del ini["notes"]
+        self.assertTrue(any(f"KR {ini['id']}: нет How to Demo" in w for w in self.lint(scope=self.scope).warnings))
+
     def test_escapes_and_marks_unsure(self):
         self.scope["objectives"][0]["initiatives"][0]["title"] = "<script>alert(1)</script>"
         self.scope["objectives"][0]["initiatives"][1]["result"] = "Срок [УТОЧНИТЬ у маркетинга]"
