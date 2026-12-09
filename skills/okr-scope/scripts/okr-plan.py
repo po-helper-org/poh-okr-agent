@@ -708,6 +708,12 @@ def card_list(title, values):
     return [{"t": "h", "v": title}] + [{"t": "li", "v": v} for v in values] if values else []
 
 
+def card_demo(steps):
+    """How to Demo — нумерованные шаги абзацами (у пункта списка был бы второй маркер)."""
+    steps = [text(v) for v in steps or [] if text(v)]
+    return [{"t": "h", "v": "How to Demo"}] + [{"t": "p", "v": f"{n}. {v}"} for n, v in enumerate(steps, 1)] if steps else []
+
+
 def card_text(title, value):
     return [{"t": "h", "v": title}, {"t": "p", "v": text(value)}] if text(value) else []
 
@@ -883,7 +889,7 @@ def scope_card(obj, ini, teams, retro_quarter):
         "segsCount": "",
         "blocks": (card_text("Отменено", ini.get("cancel_reason") or "[УТОЧНИТЬ: причина и дата решения]") if cancelled(ini) else [])
                   + card_text("Образ результата", ini.get("result")) + flow
-                  + card_list("How to Demo", [f"{n}. {text(v)}" for n, v in enumerate([v for v in notes.get("demo") or [] if text(v)], 1)])
+                  + card_demo(notes.get("demo"))
                   + card_list("В приёмку входит", notes.get("in_scope"))
                   + card_list("В приёмку не входит", notes.get("out_scope"))
                   + card_text("Описание", notes.get("description"))
