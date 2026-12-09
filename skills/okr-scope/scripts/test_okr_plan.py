@@ -304,6 +304,24 @@ class Render(Case):
         self.assertIn('title="BE · [EXT] Стенд партнёра для тестов · TODO"', page)
         self.assertIn('<span class="segn">1&thinsp;/&thinsp;4</span>', page)
 
+    def test_clean_scope_page_keeps_only_objectives_and_krs(self):
+        self.write(self.retro, "retro-2026Q3.json")
+        self.scope["po_brief"] = "Рассказ PO о квартале"
+        self.scope["open_questions"] = ["Общий вопрос квартала"]
+        self.scope["retro_dropped"] = [{"id": "9.9", "reason": "не перекатываем"}]
+        full = self.render(self.scope, "scope-2026Q4")
+        path = self.write(self.scope, "scope-2026Q4.json")
+        out = os.path.join(self.tmp.name, "clean.html")
+        okr_plan.render(path, out, clean=True)
+        with open(out, encoding="utf-8") as f:
+            clean = f.read()
+        for gone in ("Исходный рассказ PO", "Не берём из прошлого квартала", "Открытые вопросы", "Общий вопрос квартала",
+                     "Тип: Change", "продолжается 2 KR", 'class="quote"'):
+            self.assertIn(gone, full)
+            self.assertNotIn(gone, clean)
+        self.assertIn('data-kr="1.3"', clean)
+        self.assertIn('id="commentsBtn"', clean)      # комментарии для ИИ-агента остаются
+
     def test_escapes_and_marks_unsure(self):
         self.scope["objectives"][0]["initiatives"][0]["title"] = "<script>alert(1)</script>"
         self.scope["objectives"][0]["initiatives"][1]["result"] = "Срок [УТОЧНИТЬ у маркетинга]"
