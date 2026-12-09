@@ -148,6 +148,8 @@ PO не правит страницу руками: правым кликом о
 1. `python3 okr-plan.py lint <retro.json> --final`.
 2. Есть ошибки → покажи их PO, ретро остаётся черновиком.
 3. Чисто → `status: "принято"`, `updated`, `render`.
+4. Публикация в харнесс — `plan_publish(quarter, stage="retro", plan=<JSON>, note)`, без `html`: портал сам
+   собирает страницу из JSON этим же скриптом (`okr-plan.py render`).
 
 ## Отчёт
 
