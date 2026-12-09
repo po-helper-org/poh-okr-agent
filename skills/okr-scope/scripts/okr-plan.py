@@ -138,8 +138,8 @@ SHAPES = {
             "id": V, "title": V, "teams": L, "pbv": V, "in_quarter": V, "tag": V, "category": V, "status": V,
             "cancel_reason": T,
             "from_retro": V, "result": T, "before": T, "after": T, "open": L,
-            "notes": {"description": T, "stages": [STEP], "conditions": L, "risks": L, "dependencies": L,
-                      "uncertainties": L}}]}],
+            "notes": {"description": T, "demo": L, "in_scope": L, "out_scope": L, "stages": [STEP], "conditions": L,
+                      "risks": L, "dependencies": L, "uncertainties": L}}]}],
         "retro_dropped": [{"id": V, "reason": T}], "open_questions": L,
     },
     "teamplanner": {
@@ -568,6 +568,8 @@ def lint_scope(doc, rep, retro, retro_problem=None):
             if ini.get("tag", "") not in TAGS:
                 rep.error(f"{where}: tag — один из {TAGS}")
             check_item_status(ini, where, rep)
+            if taken(ini) and not [v for v in (ini.get("notes") or {}).get("demo") or [] if text(v)]:
+                rep.warn(f"{where}: нет How to Demo (notes.demo) — непонятно, на что коммитимся")
             in_quarter = ini.get("in_quarter")
             if in_quarter is not None and not isinstance(in_quarter, bool):
                 rep.error(f"{where}: in_quarter — true или false, получено {in_quarter!r}")
@@ -881,6 +883,9 @@ def scope_card(obj, ini, teams, retro_quarter):
         "segsCount": "",
         "blocks": (card_text("Отменено", ini.get("cancel_reason") or "[УТОЧНИТЬ: причина и дата решения]") if cancelled(ini) else [])
                   + card_text("Образ результата", ini.get("result")) + flow
+                  + card_list("How to Demo", [f"{n}. {text(v)}" for n, v in enumerate([v for v in notes.get("demo") or [] if text(v)], 1)])
+                  + card_list("В приёмку входит", notes.get("in_scope"))
+                  + card_list("В приёмку не входит", notes.get("out_scope"))
                   + card_text("Описание", notes.get("description"))
                   + ([{"t": "h", "v": "Этапы"}] + card_steps(stages) if stages else [])
                   + card_list("Условия", notes.get("conditions"))
