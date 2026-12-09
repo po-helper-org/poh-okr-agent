@@ -3,7 +3,8 @@
 обоснование инициативы, CSV.
 
   okr-plan.py lint <file.json> [--final] [--retro <retro.json>]
-  okr-plan.py render <file.json> <out.html>            страница ФАКТ, ПЛАН, TEAMPLANNER, презентация или обоснование
+  okr-plan.py render <file.json> <out.html> [--clean]  страница ФАКТ, ПЛАН, TEAMPLANNER, презентация или обоснование;
+                                                       --clean — ПЛАН для публикации: только цели и KR
   okr-plan.py seed <scope.json> <teamplanner.json> [--force]   заготовка TeamPlanner из принятого Scope
   okr-plan.py csv <teamplanner.json> <out.csv>        таблица для Google Sheets / Excel
   okr-plan.py jira-ready <teamplanner.json>            можно ли переносить в JIRA: принят, lint --final, проект
@@ -898,7 +899,8 @@ def unsure_places(ini):
     return [name for name, value in fields if unsure(value)]
 
 
-def render_scope(doc, source, retro=None):
+def render_scope(doc, source, retro=None, clean=False):
+    """clean — страница для публикации: без сводки, рассказа PO, «Не берём из прошлого квартала» и «Открытых вопросов»."""
     quarter, team = text(doc.get("quarter")), text(doc.get("team"))
     teams = {text(t.get("id")): t for t in doc.get("teams") or []}
     stages_phase = doc.get("phase") == "stages"
@@ -950,9 +952,10 @@ def render_scope(doc, source, retro=None):
         '<div class="layout wide"><main>',
         f'<div class="head"><h1>{html.escape(title)}</h1><p class="meta">'
         f'{meta_line(doc, "декомпозиция по этапам" if stages_phase else "скоуп")}</p></div>',
-        f'<blockquote class="quote">{"<br>".join(quote)}</blockquote>',
     ]
-    if text(doc.get("po_brief")):
+    if not clean:
+        parts.append(f'<blockquote class="quote">{"<br>".join(quote)}</blockquote>')
+    if text(doc.get("po_brief")) and not clean:
         parts.append(f'<details class="brief"><summary>Исходный рассказ PO</summary><p>{esc(doc.get("po_brief"))}</p></details>')
 
     cols = ["kr", "team", "name", "asis", "tobe", "pbv", "inq"] + (["prog"] if stages_phase else [])
@@ -995,12 +998,12 @@ def render_scope(doc, source, retro=None):
                     asks.append(f"KR {esc(kid)}: <mark class=\"unc\">[УТОЧНИТЬ]</mark> — {', '.join(places)}")
         parts.append(f'<a id="obj-{html.escape(text(obj.get("id")))}"></a>' + table(cols, head, band, rows))
 
-    dropped = doc.get("retro_dropped") or []
+    dropped = [] if clean else doc.get("retro_dropped") or []
     if dropped:
         body = "".join(f'<tr><td>{esc(d.get("id"))}</td><td>{esc_unc(d.get("reason"))}</td></tr>' for d in dropped)
         parts.append('<h3>Не берём из прошлого квартала</h3><div class="table-wrap"><table class="mini head">'
                      f'<tr><td>KR</td><td>Почему</td></tr>{body}</table></div>')
-    asks = [esc_unc(q) for q in doc.get("open_questions") or [] if text(q)] + asks
+    asks = [] if clean else [esc_unc(q) for q in doc.get("open_questions") or [] if text(q)] + asks
     if asks:
         parts.append('<div class="ask-block"><h4>Открытые вопросы</h4><ol>'
                      + "".join(f"<li>{q}</li>" for q in asks) + "</ol></div>")
@@ -1008,12 +1011,12 @@ def render_scope(doc, source, retro=None):
     return page(title, source, "scope.css", parts, cards)
 
 
-def render(path, out):
+def render(path, out, clean=False):
     doc = load_checked(path)
     if doc.get("kind") == "retro":
         page_html = render_retro(doc, path)
     elif doc.get("kind") == "scope":
-        page_html = render_scope(doc, path, resolve_retro(doc, path, None)[0])
+        page_html = render_scope(doc, path, resolve_retro(doc, path, None)[0], clean=clean)
     elif doc.get("kind") == "teamplanner":
         page_html = render_teamplanner(doc, path)
     elif doc.get("kind") == "present":
@@ -2449,7 +2452,7 @@ def main(argv):
         print(f"Written {argv[2]} ({count} строк)")
         return 0
     if cmd == "render":
-        render(path, argv[2])
+        render(path, argv[2], clean="--clean" in argv)
         print(f"Written {argv[2]}")
         return 0
     if cmd == "seed":
