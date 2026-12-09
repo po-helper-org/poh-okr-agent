@@ -328,6 +328,7 @@ class Render(Case):
         ini["notes"] = {"demo": ["PO открывает админку", "Меню разделено на две части"],
                         "in_scope": ["Меню Direct"], "out_scope": ["Перенос данных"]}
         page = self.render(self.scope, "scope-2026Q4")
+        self.assertIn('{"t": "p", "v": "1. PO открывает админку"}', page)   # шаг — абзац, без второго маркера списка
         for want in ("How to Demo", "1. PO открывает админку", "2. Меню разделено на две части",
                      "В приёмку входит", "Меню Direct", "В приёмку не входит", "Перенос данных"):
             self.assertIn(want, page)
